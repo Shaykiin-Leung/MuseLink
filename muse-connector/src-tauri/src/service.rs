@@ -54,6 +54,7 @@ pub struct Snapshot {
     pub agent_ready: bool,
     pub agent_token_version: Option<String>,
     pub exec_enabled: bool,
+    pub exec_always_allow: bool,
     pub pending_approvals: Vec<ApprovalView>,
     pub exec_sessions: Vec<SessionGrantView>,
     pub fresh_setup: bool,
