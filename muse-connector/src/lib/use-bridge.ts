@@ -67,6 +67,7 @@ export interface Snapshot {
   agent_ready: boolean;
   agent_token_version?: string | null;
   exec_enabled: boolean;
+  exec_always_allow: boolean;
   pending_approvals: ApprovalView[];
   exec_sessions: SessionGrantView[];
   home: string; config: BridgeConfig;

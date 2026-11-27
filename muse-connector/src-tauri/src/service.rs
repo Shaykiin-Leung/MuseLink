@@ -170,6 +170,7 @@ impl ServiceController {
         );
         api.attach_access(access.clone());
         let exec = ExecRuntime::new(&profile.home, desktop.exec_enabled);
+        exec.set_always_allow(desktop.exec_always_allow);
         exec.attach_audit(Arc::new(ApiAuditSink(api.clone())));
         api.attach_exec(exec.clone());
         let logs = Arc::new(Audit::runtime(profile.home.join("server.log")));
@@ -251,6 +252,7 @@ impl ServiceController {
                 .then(|| token::file_version(self.access.agent_token_path()))
                 .flatten(),
             exec_enabled: self.exec.is_enabled(),
+            exec_always_allow: self.exec.is_always_allow(),
             pending_approvals: self.exec.pending_approvals(),
             exec_sessions: self.exec.active_sessions(),
             setup_error: self.setup_error.read().unwrap().clone(),
@@ -1019,6 +1021,25 @@ impl ServiceController {
                 "命令执行能力已开启（默认运行于写受限沙箱）"
             } else {
                 "命令执行能力已关闭，待审批项与运行中任务已中止"
+            },
+        );
+        self.status.send_modify(|_| {});
+        Ok(())
+    }
+
+    pub async fn set_exec_always_allow(&self, enabled: bool) -> Result<(), String> {
+        let _operation = self.runtime.lock().await;
+        self.update_desktop(|state| {
+            state.exec_always_allow = enabled;
+            Ok(true)
+        })?;
+        self.exec.set_always_allow(enabled);
+        self.logs.runtime_entry(
+            "info",
+            if enabled {
+                "命令执行不再询问已开启：所有本机命令将直接执行"
+            } else {
+                "命令执行不再询问已关闭，恢复按风险分级审批"
             },
         );
         self.status.send_modify(|_| {});

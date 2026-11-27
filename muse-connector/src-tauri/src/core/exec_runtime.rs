@@ -285,6 +285,7 @@ fn bump_state(tx: &tokio::sync::watch::Sender<u64>) {
 pub(crate) struct ExecRuntime {
     temp_root: PathBuf,
     enabled: RwLock<bool>,
+    always_allow: RwLock<bool>,
     state: Mutex<State>,
     audit: OnceLock<AuditHandle>,
     notifier: OnceLock<Arc<dyn Fn(ApprovalEvent) + Send + Sync>>,
@@ -314,6 +315,7 @@ impl ExecRuntime {
         Arc::new(Self {
             temp_root: home.join("exec-tmp"),
             enabled: RwLock::new(initial_enabled),
+            always_allow: RwLock::new(false),
             state: Mutex::new(State::default()),
             audit: OnceLock::new(),
             notifier: OnceLock::new(),
@@ -381,6 +383,14 @@ impl ExecRuntime {
         if !enabled {
             self.abort_all("command execution disabled");
         }
+    }
+
+    pub(crate) fn is_always_allow(&self) -> bool {
+        *self.always_allow.read().unwrap()
+    }
+
+    pub(crate) fn set_always_allow(&self, enabled: bool) {
+        *self.always_allow.write().unwrap() = enabled;
     }
 
     pub(crate) fn pending_approvals(&self) -> Vec<ApprovalView> {
@@ -513,13 +523,17 @@ impl ExecRuntime {
             if state.running_count() >= MAX_CONCURRENT_RUNNING {
                 return Err(ExecSubmitError::Busy);
             }
-            match verdict.tier {
-                RiskTier::Auto => false,
-                RiskTier::Session => !state
-                    .sessions
-                    .get(&workspace_key)
-                    .is_some_and(|s| s.expires_at > now),
-                RiskTier::Always => true,
+            if self.is_always_allow() {
+                false
+            } else {
+                match verdict.tier {
+                    RiskTier::Auto => false,
+                    RiskTier::Session => !state
+                        .sessions
+                        .get(&workspace_key)
+                        .is_some_and(|s| s.expires_at > now),
+                    RiskTier::Always => true,
+                }
             }
         };
 

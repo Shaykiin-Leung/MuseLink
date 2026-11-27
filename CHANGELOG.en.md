@@ -4,6 +4,12 @@
 
 This changelog tracks feature updates, security hardening, and bug fixes for MuseLink, kept in sync with repository pushes and releases.
 
+## [Unreleased]
+
+### Added
+- **"Never ask" switch for command execution (fork addition)**: Adds a "Trust this agent: never ask for command execution approval" switch below the local command execution switch on the File Access page. When enabled, local command requests holding the current Muse token run immediately without an approval dialog (including high-risk actions such as deleting files, changing system settings, and leaving the sandbox); disabling it restores risk-tiered approvals. The setting persists across restarts. Enable it only if you fully trust the Muse on this computer and its token has not leaked.
+- **Automated Windows portable build**: Adds `.github/workflows/build-windows.yml`, which builds the Windows portable package on pushes to `main` or manual dispatch and uploads it as a workflow artifact, without requiring a signing key.
+
 ## [v0.3.0] - 2026-11-27
 
 ### Added
